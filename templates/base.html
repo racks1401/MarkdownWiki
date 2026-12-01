@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Engineering Wiki{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/wiki.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <a href="/" class="brand-link">Engineering Wiki</a>
+      <span class="badge-count">{{ total_notes }} notes</span>
+    </div>
+    <form class="search-form" action="/search" method="get">
+      <input
+        id="global-search-input"
+        type="search"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Search notes (press / to focus)..."
+        aria-label="Search notes"
+      >
+      <button type="submit" class="btn btn-secondary">Search</button>
+    </form>
+    <nav class="topbar-actions">
+      <a href="/new" class="btn btn-primary">+ New Note</a>
+      <form action="/reindex" method="post" class="inline-form">
+        <button type="submit" class="btn btn-ghost" title="Rescan vault directory">Reindex</button>
+      </form>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      {% include "sidebar.html" %}
+    </aside>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script src="/static/js/editor.js"></script>
+</body>
+</html>

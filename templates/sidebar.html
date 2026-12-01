@@ -1,0 +1,54 @@
+{% macro render_tree(items, active_path) %}
+<ul class="tree-list">
+  {% for item in items %}
+    {% if item.type == 'folder' %}
+      <li class="tree-folder">
+        <details open>
+          <summary class="folder-summary">
+            <span class="folder-name">{{ item.name }}/</span>
+            <span class="muted-count">{{ item.count }}</span>
+          </summary>
+          {{ render_tree(item.children, active_path) }}
+        </details>
+      </li>
+    {% else %}
+      <li class="tree-note">
+        <a
+          href="/note/{{ item.rel_path }}"
+          class="note-link {% if active_path == item.rel_path %}is-active{% endif %}"
+          title="{{ item.rel_path }}"
+        >
+          {{ item.title }}
+        </a>
+      </li>
+    {% endif %}
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+<section class="sidebar-section">
+  <h2 class="sidebar-heading">Vault Explorer</h2>
+  {% if folder_tree %}
+    {{ render_tree(folder_tree, active_path) }}
+  {% else %}
+    <p class="empty-hint">No notes indexed yet.</p>
+  {% endif %}
+</section>
+
+<section class="sidebar-section">
+  <h2 class="sidebar-heading">Tags</h2>
+  {% if tags %}
+    <div class="tag-cloud">
+      {% for tag in tags %}
+        <a
+          href="/tag/{{ tag.name }}"
+          class="tag-pill {% if active_tag == tag.name %}is-active{% endif %}"
+        >
+          #{{ tag.name }} <span class="tag-count">{{ tag.count }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-hint">No tags found.</p>
+  {% endif %}
+</section>

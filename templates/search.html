@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% if search_query %}: {{ search_query }}{% endif %} — Engineering Wiki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>
+      {% if active_tag and not search_query %}
+        Tag: #{{ active_tag }}
+      {% elif search_query %}
+        Search Results for "{{ search_query }}"
+      {% else %}
+        All Notes
+      {% endif %}
+    </h1>
+    <p class="subtitle">
+      {{ results | length }} matching note(s)
+      {% if active_tag %} • filtered by <strong>#{{ active_tag }}</strong>{% endif %}
+      {% if active_folder %} • folder <strong>{{ active_folder }}</strong>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if results %}
+  <div class="card-list">
+    {% for note in results %}
+      <article class="note-card">
+        <div class="note-card-header">
+          <a href="/note/{{ note.rel_path }}" class="note-card-title">{{ note.title }}</a>
+          <span class="path-badge">{{ note.rel_path }}</span>
+        </div>
+        {% if note.snippet %}
+          <p class="search-snippet">{{ note.snippet | safe }}</p>
+        {% endif %}
+        <div class="note-card-meta">
+          <span>{{ note.word_count }} words</span>
+          {% if note.folder %}
+            <span>Folder: {{ note.folder }}</span>
+          {% endif %}
+          {% for tag in note.tags %}
+            <a href="/tag/{{ tag }}" class="tag-pill small">#{{ tag }}</a>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="empty-state">No matching notes found.</p>
+{% endif %}
+{% endblock %}

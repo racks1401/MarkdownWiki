@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Engineering Wiki — Vault Home{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Local-First Engineering Wiki</h1>
+    <p class="subtitle">Disk-backed Markdown notes indexed in SQLite FTS5.</p>
+  </div>
+  <a href="/new" class="btn btn-primary">Create Note</a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_notes }}</div>
+    <div class="stat-label">Indexed Notes</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ tags | length }}</div>
+    <div class="stat-label">Active Tags</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ folder_tree | length }}</div>
+    <div class="stat-label">Top-Level Entries</div>
+  </div>
+</div>
+
+<section class="note-list-section">
+  <h2>Recent Notes</h2>
+  {% if recent_notes %}
+    <div class="card-list">
+      {% for note in recent_notes %}
+        <article class="note-card">
+          <div class="note-card-header">
+            <a href="/note/{{ note.rel_path }}" class="note-card-title">{{ note.title }}</a>
+            <span class="path-badge">{{ note.rel_path }}</span>
+          </div>
+          <div class="note-card-meta">
+            <span>{{ note.word_count }} words</span>
+            {% if note.updated_at %}
+              <span>Updated {{ note.updated_at }}</span>
+            {% endif %}
+            {% for tag in note.tags %}
+              <a href="/tag/{{ tag }}" class="tag-pill small">#{{ tag }}</a>
+            {% endfor %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-state">No notes in the vault yet. <a href="/new">Create your first note</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ parsed.title }} — Engineering Wiki{% endblock %}
+
+{% block content %}
+<article class="note-article">
+  <header class="note-header">
+    <div class="note-title-row">
+      <div>
+        <div class="breadcrumb">{{ rel_path }}</div>
+        <h1>{{ parsed.title }}</h1>
+      </div>
+      <div class="note-actions">
+        <a href="/edit/{{ rel_path }}" class="btn btn-secondary">Edit</a>
+        <form action="/delete/{{ rel_path }}" method="post" class="inline-form" onsubmit="return confirm('Delete {{ rel_path }}?');">
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="metadata-bar">
+      <span class="meta-item">{{ parsed.word_count }} words</span>
+      {% if parsed.created_at %}
+        <span class="meta-item">Created: {{ parsed.created_at }}</span>
+      {% endif %}
+      {% if parsed.updated_at %}
+        <span class="meta-item">Updated: {{ parsed.updated_at }}</span>
+      {% endif %}
+      <div class="meta-tags">
+        {% for tag in parsed.tags %}
+          <a href="/tag/{{ tag }}" class="tag-pill">#{{ tag }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if not parsed.frontmatter_valid and parsed.frontmatter_error %}
+      <div class="alert alert-warning">
+        {{ parsed.frontmatter_error }}
+      </div>
+    {% endif %}
+  </header>
+
+  <div class="markdown-body">
+    {{ rendered_html | safe }}
+  </div>
+</article>
+{% endblock %}

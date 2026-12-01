@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit {{ rel_path }}{% else %}New Note{% endif %} — Engineering Wiki{% endblock %}
+
+{% block content %}
+<form action="/save" method="post" class="editor-form" id="note-editor-form">
+  <div class="editor-toolbar">
+    <div class="path-input-group">
+      <label for="rel_path">Vault Path (relative .md)</label>
+      <input
+        type="text"
+        id="rel_path"
+        name="rel_path"
+        value="{{ rel_path }}"
+        placeholder="e.g. databases/sqlite-wal.md"
+        required
+        {% if mode == 'edit' %}readonly{% endif %}
+      >
+    </div>
+    <div class="toolbar-buttons">
+      <span id="preview-status" class="preview-status">Synced</span>
+      {% if mode == 'edit' %}
+        <a href="/note/{{ rel_path }}" class="btn btn-ghost">Cancel</a>
+      {% else %}
+        <a href="/" class="btn btn-ghost">Cancel</a>
+      {% endif %}
+      <button type="submit" class="btn btn-primary">Save Note</button>
+    </div>
+  </div>
+
+  <div class="split-editor">
+    <div class="editor-pane">
+      <div class="pane-header">Markdown Source</div>
+      <textarea
+        id="markdown-input"
+        name="content"
+        spellcheck="false"
+        required
+      >{{ content }}</textarea>
+    </div>
+    <div class="preview-pane">
+      <div class="pane-header">
+        <span>Live Preview</span>
+        <span id="preview-meta" class="preview-meta"></span>
+      </div>
+      <div id="markdown-preview" class="markdown-body">
+        {{ preview_html | safe }}
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
