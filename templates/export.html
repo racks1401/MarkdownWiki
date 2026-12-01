@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Static HTML Export — Engineering Wiki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Static HTML &amp; ZIP Exporter</h1>
+    <p class="subtitle">Generate a self-contained offline bundle with rewritten relative links, embedded CSS, and an index page.</p>
+  </div>
+</div>
+
+<section class="note-card">
+  <form action="/export/download" method="get" class="export-form">
+    <div class="path-input-group">
+      <label for="export-tag">Filter by Tag (optional)</label>
+      <select id="export-tag" name="tag">
+        <option value="">All Vault Notes ({{ total_notes }})</option>
+        {% for tag in tags %}
+          <option value="{{ tag.name }}">#{{ tag.name }} ({{ tag.count }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Download Static ZIP</button>
+  </form>
+</section>
+{% endblock %}

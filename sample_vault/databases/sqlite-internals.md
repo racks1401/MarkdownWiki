@@ -49,3 +49,13 @@ conn.execute(
 )
 rows = conn.execute("SELECT title, bm25(notes_fts) FROM notes_fts WHERE notes_fts MATCH 'concurrent'").fetchall()
 ```
+
+## Related Notes & Review
+
+- See [[databases/testing-data-layers|Testing Data Layers]] for verifying full SQLite rebuildability from disk.
+- See [[systems/linux-processes-io#File Descriptors & Atomic Replacement|Atomic File Replacement]] for crash-safe persistence.
+
+:::flashcard
+Q: Why does SQLite WAL mode improve read concurrency?
+A: Writers append modified pages to the `-wal` file instead of overwriting the main database immediately, allowing readers to query a consistent snapshot concurrently.
+:::

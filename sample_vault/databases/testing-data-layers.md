@@ -45,3 +45,10 @@ A local-first index must always be reproducible from disk alone:
 | `../../etc/passwd` in path | Reject with HTTP 400 before touching disk |
 | Raw `<script>alert(1)</script>` | Stripped by `nh3` HTML sanitizer |
 | Interrupted write | Prevented by same-directory temp file + `os.replace` |
+
+Related: [[sqlite-internals|SQLite Internals]] and [[systems/http-caching|HTTP Caching]].
+
+:::flashcard
+Q: Why should atomic writes create the temporary file in the same directory as the destination?
+A: Keeping the temporary file on the same filesystem ensures `os.replace` performs an atomic rename rather than a cross-device copy.
+:::

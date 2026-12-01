@@ -34,8 +34,8 @@ def create_app(
 
     application = FastAPI(
         title="Engineering Wiki",
-        description="Local-first Markdown vault with SQLite FTS5 search",
-        version="1.0.0",
+        description="Local-first Markdown vault with SQLite FTS5 search, wikilinks, revisions, and flashcards",
+        version="2.0.0",
         lifespan=lifespan,
     )
 

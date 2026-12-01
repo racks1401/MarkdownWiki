@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Health — Engineering Wiki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Vault Health &amp; Link Audit</h1>
+    <p class="subtitle">Diagnostics for broken wikilinks, ambiguous basenames, orphan notes, and frontmatter schema.</p>
+  </div>
+  <a href="/api/health" class="btn btn-secondary">View JSON</a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ health.summary.resolved_links }}</div>
+    <div class="stat-label">Resolved Links</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value {% if health.summary.broken_links %}text-danger{% endif %}">{{ health.summary.broken_links }}</div>
+    <div class="stat-label">Broken Links</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value {% if health.summary.ambiguous_links %}text-warning{% endif %}">{{ health.summary.ambiguous_links }}</div>
+    <div class="stat-label">Ambiguous Links</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ health.summary.orphan_notes }}</div>
+    <div class="stat-label">Orphan Notes</div>
+  </div>
+</div>
+
+<section class="health-section">
+  <h2>Broken Wikilinks ({{ health.broken_links | length }})</h2>
+  {% if health.broken_links %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Source Note</th>
+          <th>Line</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for link in health.broken_links %}
+          <tr>
+            <td><a href="/note/{{ link.source_path }}">{{ link.source_path }}</a></td>
+            <td>{{ link.line_number }}</td>
+            <td><code>[[{{ link.target_raw }}]]</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-hint">Zero broken wikilinks.</p>
+  {% endif %}
+</section>
+
+<section class="health-section">
+  <h2>Ambiguous Basename Links ({{ health.ambiguous_links | length }})</h2>
+  {% if health.ambiguous_links %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Source Note</th>
+          <th>Line</th>
+          <th>Reference</th>
+          <th>Candidates</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for link in health.ambiguous_links %}
+          <tr>
+            <td><a href="/note/{{ link.source_path }}">{{ link.source_path }}</a></td>
+            <td>{{ link.line_number }}</td>
+            <td><code>[[{{ link.target_raw }}]]</code></td>
+            <td>{{ link.candidates | join(", ") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-hint">Zero ambiguous wikilinks.</p>
+  {% endif %}
+</section>
+
+<section class="health-section">
+  <h2>Orphan Notes ({{ health.orphan_notes | length }})</h2>
+  {% if health.orphan_notes %}
+    <ul class="orphan-list">
+      {% for note in health.orphan_notes %}
+        <li>
+          <a href="/note/{{ note.rel_path }}">{{ note.title }}</a>
+          <span class="path-badge">{{ note.rel_path }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty-hint">Every note participates in the link graph.</p>
+  {% endif %}
+</section>
+
+<section class="health-section">
+  <h2>Frontmatter Schema Checks ({{ health.frontmatter_issues | length }})</h2>
+  {% if health.frontmatter_issues %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Note</th>
+          <th>Issues</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in health.frontmatter_issues %}
+          <tr>
+            <td><a href="/note/{{ entry.rel_path }}">{{ entry.rel_path }}</a></td>
+            <td>{{ entry.issues | join("; ") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-hint">All notes satisfy the frontmatter schema.</p>
+  {% endif %}
+</section>
+{% endblock %}

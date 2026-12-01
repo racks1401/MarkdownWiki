@@ -1,4 +1,4 @@
-"""Recursive vault scanner and incremental SHA-256 SQLite FTS5 indexer."""
+"""Recursive vault scanner and incremental SHA-256 SQLite FTS5, wikilink, flashcard & revision indexer."""
 
 from __future__ import annotations
 
@@ -7,7 +7,10 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.flashcards import extract_flashcards, sync_note_flashcards
 from app.parser import parse_note
+from app.revisions import record_revision_if_changed
+from app.wikilinks import extract_wikilinks, resolve_wikilink
 
 IGNORED_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "_templates"}
 
@@ -78,8 +81,54 @@ def _upsert_fts(
     )
 
 
+def _sync_all_wikilinks(
+    conn: sqlite3.Connection,
+    disk_files: dict[str, Path],
+    raw_cache: dict[str, str],
+) -> None:
+    """Recompute all outgoing wikilink edges and resolution statuses across the vault."""
+    all_rel_paths = sorted(disk_files.keys())
+    note_rows = conn.execute("SELECT id, rel_path FROM notes").fetchall()
+    note_id_by_path = {row["rel_path"]: row["id"] for row in note_rows}
+
+    conn.execute("DELETE FROM note_links")
+
+    for rel_path in all_rel_paths:
+        note_id = note_id_by_path.get(rel_path)
+        if note_id is None:
+            continue
+        raw_text = raw_cache.get(rel_path)
+        if raw_text is None:
+            raw_text = disk_files[rel_path].read_text(encoding="utf-8")
+
+        matches = extract_wikilinks(raw_text, skip_frontmatter=True)
+        for match in matches:
+            resolved = resolve_wikilink(
+                match.target_raw,
+                all_rel_paths,
+                source_rel_path=rel_path,
+                heading=match.heading,
+            )
+            conn.execute(
+                """
+                INSERT INTO note_links(
+                    source_note_id, target_raw, target_path, heading, alias, line_number, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    note_id,
+                    match.target_raw,
+                    resolved.target_path,
+                    match.heading,
+                    match.alias,
+                    match.line_number,
+                    resolved.status,
+                ),
+            )
+
+
 def sync_vault(conn: sqlite3.Connection, vault_dir: Path, force: bool = False) -> SyncStats:
-    """Incrementally synchronize the Markdown vault on disk with SQLite and FTS5."""
+    """Incrementally synchronize the Markdown vault on disk with SQLite, FTS5, links, and cards."""
     disk_files = discover_vault_files(vault_dir)
     existing_rows = conn.execute(
         "SELECT id, rel_path, content_hash, mtime FROM notes"
@@ -87,6 +136,7 @@ def sync_vault(conn: sqlite3.Connection, vault_dir: Path, force: bool = False) -
     existing_by_path = {row["rel_path"]: dict(row) for row in existing_rows}
 
     stats = SyncStats(scanned=len(disk_files))
+    raw_cache: dict[str, str] = {}
 
     with conn:
         # Remove deleted notes
@@ -99,6 +149,7 @@ def sync_vault(conn: sqlite3.Connection, vault_dir: Path, force: bool = False) -
         # Insert new or update modified notes
         for rel_path, abs_path in disk_files.items():
             raw_text = abs_path.read_text(encoding="utf-8")
+            raw_cache[rel_path] = raw_text
             content_hash = compute_sha256(raw_text)
             mtime = abs_path.stat().st_mtime
             existing = existing_by_path.get(rel_path)
@@ -135,6 +186,7 @@ def sync_vault(conn: sqlite3.Connection, vault_dir: Path, force: bool = False) -
                 )
                 note_id = cur.lastrowid
                 stats.added += 1
+                rev_summary = "Initial index"
             else:
                 note_id = existing["id"]
                 conn.execute(
@@ -156,12 +208,22 @@ def sync_vault(conn: sqlite3.Connection, vault_dir: Path, force: bool = False) -
                     ),
                 )
                 stats.updated += 1
+                rev_summary = "Updated on disk"
 
             assert note_id is not None
             _sync_note_tags(conn, note_id, parsed.tags)
             _upsert_fts(conn, rel_path, parsed.title, parsed.tags, parsed.body)
 
+            cards = extract_flashcards(parsed.body)
+            sync_note_flashcards(conn, note_id, cards)
+            record_revision_if_changed(conn, rel_path, raw_text, summary=rev_summary)
+
         # Prune orphaned tags
         conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT DISTINCT tag_id FROM note_tags)")
+
+        # Re-resolve all wikilinks whenever vault topology or contents changed
+        link_count = conn.execute("SELECT COUNT(*) AS cnt FROM note_links").fetchone()["cnt"]
+        if force or stats.added or stats.updated or stats.deleted or (stats.scanned > 0 and link_count == 0):
+            _sync_all_wikilinks(conn, disk_files, raw_cache)
 
     return stats

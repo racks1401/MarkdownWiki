@@ -35,3 +35,5 @@ git archive --format=zip --prefix=eng-wiki/ -o ../eng-wiki.zip HEAD
 | --- | --- | --- |
 | `git archive HEAD` | Committed tree object | No |
 | `zip -r` | Working directory | Yes, unless excluded |
+
+Commit history forms a DAG traversable with [[graph-traversals#Kahn's Topological Sort|Topological Sort]].

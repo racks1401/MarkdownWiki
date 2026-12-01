@@ -17,6 +17,24 @@
         {% if mode == 'edit' %}readonly{% endif %}
       >
     </div>
+
+    {% if mode == 'new' and available_templates %}
+      <div class="template-picker">
+        <label for="template-select">Template</label>
+        <select
+          id="template-select"
+          onchange="if (this.value) { window.location.href = '/new?template=' + encodeURIComponent(this.value) + (document.getElementById('rel_path').value ? '&path=' + encodeURIComponent(document.getElementById('rel_path').value) : ''); }"
+        >
+          <option value="">Default Blank Note</option>
+          {% for tpl in available_templates %}
+            <option value="{{ tpl.name }}" {% if selected_template == tpl.name %}selected{% endif %}>
+              {{ tpl.label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
     <div class="toolbar-buttons">
       <span id="preview-status" class="preview-status">Synced</span>
       {% if mode == 'edit' %}

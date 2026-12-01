@@ -45,3 +45,12 @@ def topo_sort(nodes: list[str], edges: list[tuple[str, str]]) -> list[str]:
                 queue.append(nxt)
     return order
 ```
+
+## Knowledge Graph Applications
+
+Wiki backlink graphs and [[git-internals|Git's commit DAG]] both rely on directed graph traversal.
+
+:::flashcard
+Q: What is the time complexity of BFS and DFS on an adjacency list graph?
+A: `O(V + E)`, where `V` is the number of vertices and `E` is the number of edges.
+:::

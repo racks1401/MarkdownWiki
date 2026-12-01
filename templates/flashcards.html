@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Flashcards (SM-2) — Engineering Wiki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Spaced-Repetition Flashcards</h1>
+    <p class="subtitle">{{ due_cards | length }} card(s) due today • {{ all_cards | length }} total in vault</p>
+  </div>
+</div>
+
+{% if current_card %}
+  <section class="flashcard-review-box">
+    <div class="flashcard-review-meta">
+      <span>From <a href="/note/{{ current_card.note_rel_path }}">{{ current_card.note_title }}</a></span>
+      <span>Interval: {{ current_card.interval_days }}d • EF: {{ "%.2f" | format(current_card.ease_factor) }}</span>
+    </div>
+    <div class="flashcard-question">
+      {{ current_card.question }}
+    </div>
+    <details class="flashcard-answer-reveal">
+      <summary class="btn btn-secondary">Reveal Answer</summary>
+      <div class="flashcard-answer-body">{{ current_card.answer }}</div>
+    </details>
+    <div class="sm2-actions">
+      <form action="/flashcards/{{ current_card.id }}/review" method="post" class="inline-form">
+        <input type="hidden" name="quality" value="1">
+        <button type="submit" class="btn btn-danger">Again (1)</button>
+      </form>
+      <form action="/flashcards/{{ current_card.id }}/review" method="post" class="inline-form">
+        <input type="hidden" name="quality" value="3">
+        <button type="submit" class="btn btn-ghost">Hard (3)</button>
+      </form>
+      <form action="/flashcards/{{ current_card.id }}/review" method="post" class="inline-form">
+        <input type="hidden" name="quality" value="4">
+        <button type="submit" class="btn btn-secondary">Good (4)</button>
+      </form>
+      <form action="/flashcards/{{ current_card.id }}/review" method="post" class="inline-form">
+        <input type="hidden" name="quality" value="5">
+        <button type="submit" class="btn btn-primary">Easy (5)</button>
+      </form>
+    </div>
+  </section>
+{% else %}
+  <div class="note-card">
+    <p>All caught up! No flashcards are due right now.</p>
+  </div>
+{% endif %}
+
+<section class="health-section">
+  <h2>All Vault Flashcards ({{ all_cards | length }})</h2>
+  {% if all_cards %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Question</th>
+          <th>Source Note</th>
+          <th>Due Date</th>
+          <th>Interval</th>
+          <th>Ease</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for card in all_cards %}
+          <tr>
+            <td>{{ card.question }}</td>
+            <td><a href="/note/{{ card.note_rel_path }}">{{ card.note_title }}</a></td>
+            <td>{{ card.due_date }}</td>
+            <td>{{ card.interval_days }}d</td>
+            <td>{{ "%.2f" | format(card.ease_factor) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-hint">Add <code>:::flashcard</code> blocks inside notes to build your review deck.</p>
+  {% endif %}
+</section>
+{% endblock %}

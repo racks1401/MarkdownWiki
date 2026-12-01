@@ -3,45 +3,101 @@
 {% block title %}{{ parsed.title }} — Engineering Wiki{% endblock %}
 
 {% block content %}
-<article class="note-article">
-  <header class="note-header">
-    <div class="note-title-row">
-      <div>
-        <div class="breadcrumb">{{ rel_path }}</div>
-        <h1>{{ parsed.title }}</h1>
+<div class="note-layout">
+  <article class="note-article">
+    <header class="note-header">
+      <div class="note-title-row">
+        <div>
+          <div class="breadcrumb">{{ rel_path }}</div>
+          <h1>{{ parsed.title }}</h1>
+        </div>
+        <div class="note-actions">
+          <a href="/edit/{{ rel_path }}" class="btn btn-secondary">Edit</a>
+          <a href="/history/{{ rel_path }}" class="btn btn-ghost">History ({{ revisions_count }})</a>
+          <form action="/delete/{{ rel_path }}" method="post" class="inline-form" onsubmit="return confirm('Delete {{ rel_path }}?');">
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </form>
+        </div>
       </div>
-      <div class="note-actions">
-        <a href="/edit/{{ rel_path }}" class="btn btn-secondary">Edit</a>
-        <form action="/delete/{{ rel_path }}" method="post" class="inline-form" onsubmit="return confirm('Delete {{ rel_path }}?');">
-          <button type="submit" class="btn btn-danger">Delete</button>
+
+      <div class="metadata-bar">
+        <span class="meta-item">{{ parsed.word_count }} words</span>
+        {% if parsed.created_at %}
+          <span class="meta-item">Created: {{ parsed.created_at }}</span>
+        {% endif %}
+        {% if parsed.updated_at %}
+          <span class="meta-item">Updated: {{ parsed.updated_at }}</span>
+        {% endif %}
+        <div class="meta-tags">
+          {% for tag in parsed.tags %}
+            <a href="/tag/{{ tag }}" class="tag-pill">#{{ tag }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <details class="rename-panel">
+        <summary>Rename / Move Note (updates incoming wikilinks)</summary>
+        <form action="/rename" method="post" class="rename-form">
+          <input type="hidden" name="old_path" value="{{ rel_path }}">
+          <input
+            type="text"
+            name="new_path"
+            value="{{ rel_path }}"
+            placeholder="e.g. guides/new-name.md"
+            required
+          >
+          <button type="submit" class="btn btn-secondary">Move &amp; Refactor Links</button>
         </form>
-      </div>
+      </details>
+
+      {% if not parsed.frontmatter_valid and parsed.frontmatter_error %}
+        <div class="alert alert-warning">
+          {{ parsed.frontmatter_error }}
+        </div>
+      {% elif schema_issues %}
+        <div class="alert alert-info">
+          <strong>Frontmatter schema check:</strong> {{ schema_issues | join(" • ") }}
+        </div>
+      {% endif %}
+    </header>
+
+    <div class="markdown-body">
+      {{ rendered_html | safe }}
     </div>
 
-    <div class="metadata-bar">
-      <span class="meta-item">{{ parsed.word_count }} words</span>
-      {% if parsed.created_at %}
-        <span class="meta-item">Created: {{ parsed.created_at }}</span>
+    <section class="backlinks-panel">
+      <h2>Backlinks ({{ backlinks | length }})</h2>
+      {% if backlinks %}
+        <ul class="backlinks-list">
+          {% for bl in backlinks %}
+            <li>
+              <a href="/note/{{ bl.source_path }}" class="backlink-title">{{ bl.source_title }}</a>
+              <span class="path-badge">{{ bl.source_path }}:{{ bl.line_number }}</span>
+              {% if bl.alias %}
+                <span class="muted-text">as "{{ bl.alias }}"</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-hint">No other notes link to this page yet.</p>
       {% endif %}
-      {% if parsed.updated_at %}
-        <span class="meta-item">Updated: {{ parsed.updated_at }}</span>
-      {% endif %}
-      <div class="meta-tags">
-        {% for tag in parsed.tags %}
-          <a href="/tag/{{ tag }}" class="tag-pill">#{{ tag }}</a>
-        {% endfor %}
-      </div>
-    </div>
+    </section>
+  </article>
 
-    {% if not parsed.frontmatter_valid and parsed.frontmatter_error %}
-      <div class="alert alert-warning">
-        {{ parsed.frontmatter_error }}
+  {% if toc %}
+    <aside class="toc-panel" aria-label="Table of contents">
+      <div class="toc-sticky">
+        <h3 class="toc-heading">On This Page</h3>
+        <ul class="toc-list">
+          {% for item in toc %}
+            <li class="toc-item toc-level-{{ item.level }}">
+              <a href="#{{ item.slug }}">{{ item.text }}</a>
+            </li>
+          {% endfor %}
+        </ul>
       </div>
-    {% endif %}
-  </header>
-
-  <div class="markdown-body">
-    {{ rendered_html | safe }}
-  </div>
-</article>
+    </aside>
+  {% endif %}
+</div>
 {% endblock %}

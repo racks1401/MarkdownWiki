@@ -35,3 +35,5 @@ If unchanged, the server replies `304 Not Modified` with an empty body, saving b
 | `ETag` | Content validator | Origin -> Client |
 | `If-None-Match` | Conditional check | Client -> Origin |
 | `Vary` | Cache key dimensions | Shared proxies |
+
+See also [[databases/testing-data-layers|Testing Data Layers]] and [[linux-processes-io|Linux Processes & I/O]].

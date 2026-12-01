@@ -18,12 +18,17 @@
         type="search"
         name="q"
         value="{{ search_query }}"
-        placeholder="Search notes (press / to focus)..."
+        placeholder="Search or filter (tag:sql folder:databases title:wal)..."
         aria-label="Search notes"
       >
       <button type="submit" class="btn btn-secondary">Search</button>
     </form>
     <nav class="topbar-actions">
+      <a href="/health" class="btn btn-ghost">Health</a>
+      <a href="/flashcards" class="btn btn-ghost">
+        Flashcards{% if due_cards_count %} <span class="pill-due">{{ due_cards_count }}</span>{% endif %}
+      </a>
+      <a href="/export" class="btn btn-ghost">Export</a>
       <a href="/new" class="btn btn-primary">+ New Note</a>
       <form action="/reindex" method="post" class="inline-form">
         <button type="submit" class="btn btn-ghost" title="Rescan vault directory">Reindex</button>

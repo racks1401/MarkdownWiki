@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}History: {{ rel_path }} — Engineering Wiki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">{{ rel_path }}</div>
+    <h1>Revision History &amp; Diff</h1>
+  </div>
+  <a href="/note/{{ rel_path }}" class="btn btn-secondary">Back to Note</a>
+</div>
+
+<div class="history-layout">
+  <section class="history-list-card">
+    <h2>Saved Snapshots ({{ revisions | length }})</h2>
+    {% if revisions %}
+      <ul class="revision-list">
+        {% for rev in revisions %}
+          <li class="revision-item {% if selected_rev and selected_rev.id == rev.id %}is-selected{% endif %}">
+            <div class="revision-meta">
+              <strong>Rev #{{ rev.id }}</strong>
+              <span class="path-badge">{{ rev.content_hash[:8] }}</span>
+              <span>{{ rev.created_at }}</span>
+            </div>
+            {% if rev.summary %}
+              <div class="revision-summary">{{ rev.summary }}</div>
+            {% endif %}
+            <div class="revision-actions">
+              <a href="/history/{{ rel_path }}?rev_id={{ rev.id }}" class="btn btn-ghost">Diff vs Current</a>
+              <form action="/history/{{ rel_path }}/restore/{{ rev.id }}" method="post" class="inline-form">
+                <button type="submit" class="btn btn-secondary">Restore</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-hint">No revisions recorded for this note yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="diff-viewer-card">
+    <h2>
+      {% if selected_rev %}
+        Unified Diff: Rev #{{ selected_rev.id }} &rarr; Current Disk
+      {% else %}
+        Unified Diff
+      {% endif %}
+    </h2>
+    {% if diff_lines %}
+      <div class="diff-block">
+        {% for line in diff_lines %}
+          <div class="diff-line diff-{{ line.type }}">{{ line.text }}</div>
+        {% endfor %}
+      </div>
+    {% elif selected_rev %}
+      <p class="empty-hint">Revision #{{ selected_rev.id }} matches the current file on disk identically.</p>
+    {% else %}
+      <p class="empty-hint">Select a revision to inspect differences.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -41,3 +41,5 @@ def atomic_write(target: Path, text: str) -> None:
 | `SIGINT` | Terminate | Interactive Ctrl+C interrupt |
 | `SIGHUP` | Terminate | Reload configuration in daemons |
 | `SIGKILL` | Immediate kill | Uncatchable termination by kernel |
+
+Cross-references: [[databases/sqlite-internals|SQLite WAL]] and [[algorithms/git-internals|Git Object DAG]].

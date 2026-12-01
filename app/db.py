@@ -42,6 +42,47 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 CREATE INDEX IF NOT EXISTS idx_notes_folder ON notes(folder);
 CREATE INDEX IF NOT EXISTS idx_notes_rel_path ON notes(rel_path);
+
+CREATE TABLE IF NOT EXISTS note_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    target_raw TEXT NOT NULL,
+    target_path TEXT,
+    heading TEXT,
+    alias TEXT,
+    line_number INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('resolved', 'broken', 'ambiguous'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_note_links_source ON note_links(source_note_id);
+CREATE INDEX IF NOT EXISTS idx_note_links_target ON note_links(target_path);
+
+CREATE TABLE IF NOT EXISTS note_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_rel_path TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_note_revisions_path ON note_revisions(note_rel_path, id);
+
+CREATE TABLE IF NOT EXISTS flashcards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    card_hash TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    due_date TEXT NOT NULL,
+    last_reviewed_at TEXT,
+    UNIQUE(note_id, card_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(due_date);
 """
 
 

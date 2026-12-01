@@ -261,6 +261,39 @@ def _attach_tags(conn: sqlite3.Connection, notes: list[dict[str, Any]]) -> list[
     return notes
 
 
+def parse_search_query(raw_query: str) -> dict[str, Any]:
+    """Parse structured operators (tag:, folder:, title:) and free-text terms."""
+    tokens = re.findall(r'(?:tag|folder|title):(?:"[^"]+"|[^\s]+)|"[^"]+"|[^\s]+', raw_query.strip())
+    tags: list[str] = []
+    folders: list[str] = []
+    titles: list[str] = []
+    free_terms: list[str] = []
+
+    for token in tokens:
+        lowered = token.lower()
+        if lowered.startswith("tag:"):
+            val = token[4:].strip().strip('"').lower()
+            if val and val not in tags:
+                tags.append(val)
+        elif lowered.startswith("folder:"):
+            val = token[7:].strip().strip('"').replace("\\", "/").strip("/")
+            if val:
+                folders.append(val)
+        elif lowered.startswith("title:"):
+            val = token[6:].strip().strip('"')
+            if val:
+                titles.append(val)
+        else:
+            free_terms.append(token)
+
+    return {
+        "tags": tags,
+        "folders": folders,
+        "titles": titles,
+        "free_text": " ".join(free_terms),
+    }
+
+
 def _build_fts_query(raw_query: str) -> str:
     """Convert raw user search text into a safe FTS5 MATCH expression."""
     tokens = re.findall(r'"[^"]+"|[^\s]+', raw_query.strip())
@@ -294,40 +327,65 @@ def search_notes(
     folder: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
-    """Search notes using FTS5 BM25 ranking and optional tag/folder filters."""
-    fts_expr = _build_fts_query(query)
-    clean_tag = tag.strip().lower() if tag else None
-    clean_folder = folder.strip().strip("/") if folder else None
+    """Search notes using structured operators (tag:, folder:, title:) and FTS5 BM25 ranking."""
+    parsed_q = parse_search_query(query)
+    filter_tags: list[str] = list(parsed_q["tags"])
+    if tag and tag.strip().lower() not in filter_tags:
+        filter_tags.append(tag.strip().lower())
 
-    if not fts_expr:
-        results = list_notes(conn, tag=clean_tag, folder=clean_folder, limit=limit)
-        for item in results:
-            item["snippet"] = ""
-        return results
+    filter_folders: list[str] = list(parsed_q["folders"])
+    if folder and folder.strip().strip("/"):
+        filter_folders.append(folder.strip().strip("/"))
 
-    clauses = ["notes_fts MATCH ?"]
-    params: list[Any] = [_MARK_START, _MARK_END, fts_expr]
+    filter_titles: list[str] = list(parsed_q["titles"])
+    fts_expr = _build_fts_query(parsed_q["free_text"])
 
-    join_sql = "JOIN notes n ON n.rel_path = notes_fts.rel_path"
-    if clean_tag:
-        join_sql += " JOIN note_tags nt ON nt.note_id = n.id JOIN tags t ON t.id = nt.tag_id"
-        clauses.append("t.name = ?")
-        params.append(clean_tag)
+    clauses: list[str] = []
+    params: list[Any] = []
 
-    if clean_folder:
-        clauses.append("(n.folder = ? OR n.folder LIKE ?)")
-        params.extend([clean_folder, f"{clean_folder}/%"])
+    if fts_expr:
+        select_sql = """
+            SELECT
+                n.*,
+                snippet(notes_fts, 3, ?, ?, '...', 24) AS raw_snippet,
+                bm25(notes_fts, 0.0, 5.0, 2.0, 1.0) AS rank
+            FROM notes_fts
+            JOIN notes n ON n.rel_path = notes_fts.rel_path
+        """
+        params.extend([_MARK_START, _MARK_END])
+        clauses.append("notes_fts MATCH ?")
+        params.append(fts_expr)
+        order_sql = "ORDER BY rank ASC, n.title ASC"
+    else:
+        select_sql = "SELECT n.* FROM notes n"
+        order_sql = "ORDER BY COALESCE(n.updated_at, '') DESC, n.title ASC"
 
-    where_sql = " AND ".join(clauses)
+    for t in filter_tags:
+        clauses.append(
+            """
+            EXISTS (
+                SELECT 1
+                FROM note_tags nt
+                JOIN tags tg ON tg.id = nt.tag_id
+                WHERE nt.note_id = n.id AND tg.name = ?
+            )
+            """
+        )
+        params.append(t)
+
+    for f in filter_folders:
+        clauses.append("(LOWER(n.folder) = LOWER(?) OR LOWER(n.folder) LIKE LOWER(?))")
+        params.extend([f, f"{f}/%"])
+
+    for title_term in filter_titles:
+        clauses.append("LOWER(n.title) LIKE LOWER(?)")
+        params.append(f"%{title_term}%")
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"""
-        SELECT
-            n.*,
-            snippet(notes_fts, 3, ?, ?, '...', 24) AS raw_snippet,
-            bm25(notes_fts, 0.0, 5.0, 2.0, 1.0) AS rank
-        FROM notes_fts
-        {join_sql}
-        WHERE {where_sql}
-        ORDER BY rank ASC, n.title ASC
+        {select_sql}
+        {where_sql}
+        {order_sql}
         LIMIT ?
     """
     params.append(limit)
@@ -336,6 +394,6 @@ def search_notes(
     items: list[dict[str, Any]] = []
     for row in rows:
         item = dict(row)
-        item["snippet"] = _format_safe_snippet(item.pop("raw_snippet", ""))
+        item["snippet"] = _format_safe_snippet(item.pop("raw_snippet", "")) if fts_expr else ""
         items.append(item)
     return _attach_tags(conn, items)
